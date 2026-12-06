@@ -1,4 +1,3 @@
-
 name: Build PSP Homebrew
 
 on:
@@ -17,21 +16,24 @@ jobs:
       - name: Extract ZIP
         run: |
           unzip -q Petroleum_Field_Simulator_PSP_Source.zip -d extracted
+          ls -la extracted
 
       - name: Build PSP
         run: |
+          SRC_DIR=$(dirname "$(find extracted -name "Makefile" | head -n 1)")
+          echo "Found Makefile in: $SRC_DIR"
+          echo "SRC_DIR=$SRC_DIR" >> $GITHUB_ENV
+
           docker run --rm \
-            -v "$PWD/extracted/Petroleum_Field_Simulator_PSP:/src" \
+            -v "$PWD/$SRC_DIR:/src" \
             -w /src \
             pspdev/pspdev:latest \
             sh -c '
               set -eux
+              export PSPDEV=/usr/local/pspdev
+              export PSPSDK=$PSPDEV/psp/sdk
+              export PATH="$PSPDEV/bin:$PSPSDK/bin:$PATH"
               command -v psp-config
-              export PSPDEV="$(psp-config --pspdev-path)"
-              export PSPSDK="$(psp-config --pspsdk-path)"
-              export PATH="$PSPDEV/bin:$PATH"
-              echo "PSPDEV=$PSPDEV"
-              echo "PSPSDK=$PSPSDK"
               test -f "$PSPSDK/lib/build.mak"
               make clean || true
               make
@@ -41,5 +43,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PETROFIELD-PSP
-          path: extracted/Petroleum_Field_Simulator_PSP/EBOOT.PBP
+          path: ${{ env.SRC_DIR }}/EBOOT.PBP
           if-no-files-found: error
