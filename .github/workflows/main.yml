@@ -9,12 +9,17 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: pspdev/pspdev:latest
+    env:
+      PSPDEV: /usr/local/pspdev
+      PSPSDK: /usr/local/pspdev/psp/sdk
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Build PSP EBOOT.PBP
-        run: make
+        run: |
+          export PATH="$PATH:$PSPDEV/bin:$PSPSDK/bin"
+          make
 
       - name: Upload EBOOT.PBP
         uses: actions/upload-artifact@v4
