@@ -19,7 +19,8 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 static unsigned int __attribute__((aligned(16))) list[262144];
 static int scene = 0;
 static int menu = 0;
-static float camX = 0.0f, camZ = 8.0f, camYaw = 0.0f;
+static float camDist = 9.0f, camYaw = 0.4f, camHeight = 1.5f;
+static float bitAngle = 0.0f;
 static SceCtrlData pad;
 
 typedef struct { float x,y,z; unsigned int color; } Vertex;
@@ -49,38 +50,40 @@ static void drawLine(float x1,float y1,float z1,float x2,float y2,float z2,unsig
 static void drawRig(void) {
     unsigned int steel=0xffb9cbd3, dark=0xff627d89, yellow=0xffe5ae42;
     drawBox(0,-1.2f,0,5.5f,0.12f,4.0f,0xff66503a);
-    /* derrick legs and cross-bracing */
-    drawLine(-1.2f,-1.0f,0, -0.35f,4.0f,0,steel);
-    drawLine( 1.2f,-1.0f,0,  0.35f,4.0f,0,steel);
-    drawLine(-1.2f,-1.0f,0,  1.2f,-1.0f,0,steel);
-    drawLine(-0.35f,4.0f,0,0.35f,4.0f,0,steel);
-    drawLine(-0.85f,1.0f,0,0.85f,1.0f,0,dark);
-    drawLine(-0.68f,2.0f,0,0.68f,2.0f,0,dark);
-    drawLine(-0.52f,3.0f,0,0.52f,3.0f,0,dark);
-    drawLine(-1.2f,-1.0f,0,0.68f,2.0f,0,dark);
-    drawLine(1.2f,-1.0f,0,-0.68f,2.0f,0,dark);
+    drawLine(-1.2f,-1.0f,-0.8f, -0.35f,4.0f,-0.25f,steel);
+    drawLine( 1.2f,-1.0f,-0.8f,  0.35f,4.0f,-0.25f,steel);
+    drawLine(-1.2f,-1.0f, 0.8f, -0.35f,4.0f, 0.25f,steel);
+    drawLine( 1.2f,-1.0f, 0.8f,  0.35f,4.0f, 0.25f,steel);
+    drawLine(-0.85f,1.0f,0.6f, 0.85f,1.0f,0.6f,dark);
+    drawLine(-0.68f,2.0f,0.45f, 0.68f,2.0f,0.45f,dark);
+    drawLine(-0.52f,3.0f,0.35f, 0.52f,3.0f,0.35f,dark);
     drawBox(0,4.0f,0,0.55f,0.12f,0.55f,yellow);
-    /* surface tanks */
     drawBox(-3.0f,-0.75f,1.5f,0.8f,0.45f,0.7f,0xff287e9b);
     drawBox( 3.0f,-0.75f,1.5f,0.8f,0.45f,0.7f,0xff287e9b);
-    /* drill string */
-    drawBox(0,-0.1f,0,0.07f,1.0f,0.07f,steel);
+
+    /* Rotating drill string */
+    sceGumPushMatrix();
+    sceGumRotateY(bitAngle);
+    drawBox(0,-0.1f,0,0.09f,1.0f,0.09f,yellow);
+    sceGumPopMatrix();
 }
 
 static void drawSubsurface(void) {
     unsigned int soil1=0xff795b40, soil2=0xff5d4939, casing=0xffc5d1d4, mud=0xff168da5;
-    /* cutaway geological layers */
     drawBox(0,-3.0f,-2.0f,4.2f,1.0f,0.45f,soil1);
     drawBox(0,-5.0f,-2.0f,4.2f,1.0f,0.45f,soil2);
     drawBox(0,-7.0f,-2.0f,4.2f,1.0f,0.45f,soil1);
-    /* casing walls and bore */
     drawBox(-0.45f,-4.2f,-1.0f,0.10f,3.4f,0.10f,casing);
     drawBox( 0.45f,-4.2f,-1.0f,0.10f,3.4f,0.10f,casing);
     drawBox(0,-4.2f,-1.0f,0.28f,3.25f,0.08f,mud);
-    /* pipe and collars */
-    drawBox(0,-3.7f,-0.72f,0.075f,3.7f,0.075f,0xffe5e9e7);
-    drawBox(0,-6.0f,-0.72f,0.16f,0.9f,0.16f,0xff9caeb6);
-    drawBox(0,-7.05f,-0.72f,0.32f,0.18f,0.30f,0xffd9b04e);
+
+    sceGumPushMatrix();
+    sceGumTranslate(&((ScePspFVector3){0, -3.7f, -0.72f}));
+    sceGumRotateY(bitAngle);
+    drawBox(0,0,0,0.085f,3.7f,0.085f,0xffe5e9e7);
+    drawBox(0,-2.3f,0,0.18f,0.9f,0.18f,0xff9caeb6);
+    drawBox(0,-3.35f,0,0.34f,0.18f,0.34f,0xffd9b04e);
+    sceGumPopMatrix();
 }
 
 static void drawWorld(void) {
@@ -90,8 +93,10 @@ static void drawWorld(void) {
     sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(55.0f,16.0f/9.0f,0.5f,100.0f);
     sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
-    ScePspFVector3 pos={camX,1.0f,camZ};
-    ScePspFVector3 at={0.0f,-1.0f,0.0f};
+    float cx = sinf(camYaw) * camDist;
+    float cz = cosf(camYaw) * camDist;
+    ScePspFVector3 pos={cx, camHeight, cz};
+    ScePspFVector3 at={0.0f,-1.8f,0.0f};
     ScePspFVector3 up={0.0f,1.0f,0.0f};
     sceGumLookAt(&pos,&at,&up);
     sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
@@ -122,12 +127,11 @@ static void startGu(void) {
 static void drawHud(void) {
     pspDebugScreenSetXY(1,1);
     pspDebugScreenSetTextColor(0xffffc45c);
-    pspDebugScreenPrintf(" PETROLEUM FIELD SIMULATOR  |  PSP HOMEbrew\n");
+    pspDebugScreenPrintf(" PETROLEUM FIELD SIMULATOR  |  PSP HOMEBREW\n");
     pspDebugScreenSetTextColor(0xffffffff);
-    pspDebugScreenPrintf(" FIELD WORLD: Drilling Fluid Volume & Capacities\n\n");
-    pspDebugScreenPrintf(" D-PAD: move camera     LEFT/RIGHT: rotate view\n");
-    pspDebugScreenPrintf(" CROSS: next learning station   CIRCLE: previous\n");
-    pspDebugScreenPrintf(" START: lecture panel   SELECT: return to field\n\n");
+    pspDebugScreenPrintf(" D-PAD / ANALOG: rotate & zoom   L/R: camera height\n");
+    pspDebugScreenPrintf(" CROSS (X): next station   CIRCLE (O): prev station\n");
+    pspDebugScreenPrintf(" START: lecture notes      SELECT: reset camera\n\n");
     pspDebugScreenSetTextColor(0xff72e5e9);
     if(scene==0) pspDebugScreenPrintf(" STATION 1: DRILLING RIG / WELL CROSS-SECTION\n");
     if(scene==1) pspDebugScreenPrintf(" STATION 2: INTERNAL & ANNULAR CAPACITY\n");
@@ -135,30 +139,23 @@ static void drawHud(void) {
     if(scene==3) pspDebugScreenPrintf(" STATION 4: BARITE & MUD VOLUME INCREASE\n");
     pspDebugScreenSetTextColor(0xffffffff);
     if(menu) {
-      pspDebugScreenPrintf("\n\n === LECTURE FIELD GUIDE ===\n");
+      pspDebugScreenPrintf("\n === LECTURE FIELD GUIDE ===\n");
       if(scene==0) {
-        pspDebugScreenPrintf("Know the volume inside drill string and\n");
-        pspDebugScreenPrintf("the different parts of the annulus.\n");
-        pspDebugScreenPrintf("Capacities can be calculated or read from tables.\n");
+        pspDebugScreenPrintf(" Know volume inside drill string & annulus.\n");
+        pspDebugScreenPrintf(" Capacities: calculated or from tables.\n");
       } else if(scene==1) {
-        pspDebugScreenPrintf("Pipe internal capacity = d^2 / 1029.4 bbl/ft\n");
-        pspDebugScreenPrintf("Annular capacity = (OD^2 - ID^2) / 1029.4\n");
-        pspDebugScreenPrintf("d, OD and ID are in inches.\n");
+        pspDebugScreenPrintf(" Pipe capacity = d^2 / 1029.4 (bbl/ft)\n");
+        pspDebugScreenPrintf(" Annular capacity = (OD^2 - ID^2) / 1029.4\n");
       } else if(scene==2) {
-        pspDebugScreenPrintf("Strokes = volume / pump output per stroke\n");
-        pspDebugScreenPrintf("Surface-to-bit: drill string volume.\n");
-        pspDebugScreenPrintf("Bit-to-surface: annular volume.\n");
-        pspDebugScreenPrintf("Time (min) = strokes / SPM.\n");
+        pspDebugScreenPrintf(" Strokes = Volume / Pump Output\n");
+        pspDebugScreenPrintf(" Time (min) = Strokes / SPM\n");
       } else {
-        pspDebugScreenPrintf("Barite raises drilling-fluid density.\n");
-        pspDebugScreenPrintf("MWi = initial mud weight; MWf = final.\n");
-        pspDebugScreenPrintf("Lecture example: 900 bbl, 10.5 to 13.5 ppg.\n");
-        pspDebugScreenPrintf("Actual chart value: 224 sacks/100 bbl.\n");
-        pspDebugScreenPrintf("Volume rise: 22.5 bbl/100 bbl.\n");
+        pspDebugScreenPrintf(" Barite raises mud density (MWi -> MWf).\n");
+        pspDebugScreenPrintf(" Ex: 900 bbl, 10.5->13.5 ppg = 224 sx/100bbl\n");
       }
-      pspDebugScreenPrintf("\nPress START to close this guide.");
+      pspDebugScreenPrintf("\n Press START to close notes.");
     } else {
-      pspDebugScreenPrintf("\n Press START to inspect the station's lecture notes.");
+      pspDebugScreenPrintf("\n Press START to open lecture notes.");
     }
 }
 
@@ -169,16 +166,26 @@ int main(void) {
     startGu();
     while(1) {
         sceCtrlReadBufferPositive(&pad,1);
+        bitAngle += 0.04f;
         if(pad.Buttons & PSP_CTRL_START) { menu=!menu; sceKernelDelayThread(180000); }
-        if(pad.Buttons & PSP_CTRL_SELECT) { menu=0; scene=0; }
+        if(pad.Buttons & PSP_CTRL_SELECT) { menu=0; scene=0; camDist=9.0f; camYaw=0.4f; camHeight=1.5f; }
         if(!menu) {
             if(pad.Buttons & PSP_CTRL_CROSS) { scene=(scene+1)%4; sceKernelDelayThread(180000); }
             if(pad.Buttons & PSP_CTRL_CIRCLE) { scene=(scene+3)%4; sceKernelDelayThread(180000); }
-            if(pad.Buttons & PSP_CTRL_LEFT) camYaw-=0.025f;
-            if(pad.Buttons & PSP_CTRL_RIGHT) camYaw+=0.025f;
-            if(pad.Buttons & PSP_CTRL_UP) camZ-=0.06f;
-            if(pad.Buttons & PSP_CTRL_DOWN) camZ+=0.06f;
-            camX=sinf(camYaw)*0.7f;
+            if(pad.Buttons & PSP_CTRL_LEFT) camYaw -= 0.05f;
+            if(pad.Buttons & PSP_CTRL_RIGHT) camYaw += 0.05f;
+            if(pad.Buttons & PSP_CTRL_UP) camDist -= 0.15f;
+            if(pad.Buttons & PSP_CTRL_DOWN) camDist += 0.15f;
+            if(pad.Buttons & PSP_CTRL_LTRIGGER) camHeight += 0.12f;
+            if(pad.Buttons & PSP_CTRL_RTRIGGER) camHeight -= 0.12f;
+
+            int ax = (int)pad.Lx - 128;
+            int ay = (int)pad.Ly - 128;
+            if(ax < -25 || ax > 25) camYaw += (ax / 128.0f) * 0.06f;
+            if(ay < -25 || ay > 25) camDist += (ay / 128.0f) * 0.18f;
+
+            if(camDist < 3.0f) camDist = 3.0f;
+            if(camDist > 22.0f) camDist = 22.0f;
         }
         sceGuStart(GU_DIRECT,list);
         drawWorld();
