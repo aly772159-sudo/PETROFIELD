@@ -88,14 +88,14 @@ static void drawWorld(void) {
     sceGuClearColor(0xff172b3a);
     sceGuClearDepth(0);
     sceGuClear(GU_COLOR_BUFFER_BIT|GU_DEPTH_BUFFER_BIT);
-    sceGuMatrixMode(GU_PROJECTION); sceGuLoadIdentity();
+    sceGumMatrixMode(GU_PROJECTION); sceGumLoadIdentity();
     sceGumPerspective(55.0f,16.0f/9.0f,0.5f,100.0f);
-    sceGuMatrixMode(GU_VIEW); sceGuLoadIdentity();
+    sceGumMatrixMode(GU_VIEW); sceGumLoadIdentity();
     ScePspFVector3 pos={camX,1.0f,camZ};
     ScePspFVector3 at={0.0f,-1.0f,0.0f};
     ScePspFVector3 up={0.0f,1.0f,0.0f};
     sceGumLookAt(&pos,&at,&up);
-    sceGuMatrixMode(GU_MODEL); sceGuLoadIdentity();
+    sceGumMatrixMode(GU_MODEL); sceGumLoadIdentity();
     sceGuDisable(GU_TEXTURE_2D);
     sceGuEnable(GU_DEPTH_TEST);
     sceGuShadeModel(GU_SMOOTH);
