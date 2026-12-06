@@ -1,3 +1,4 @@
+
 name: Build PSP Homebrew
 
 on:
@@ -23,13 +24,19 @@ jobs:
             -v "$PWD/extracted/Petroleum_Field_Simulator_PSP:/src" \
             -w /src \
             pspdev/pspdev:latest \
-            sh -lc 'make clean || true; make'
+            sh -lc '
+              set -e
+              export PSPDEV=/opt/pspdev
+              export PSPSDK=$PSPDEV/psp/sdk
+              export PATH=$PSPDEV/bin:$PSPSDK/bin:$PATH
+              test -f "$PSPSDK/lib/build.mak"
+              make clean || true
+              make
+            '
 
       - name: Upload EBOOT
         uses: actions/upload-artifact@v4
         with:
           name: PETROFIELD-PSP
-          path: |
-            extracted/Petroleum_Field_Simulator_PSP/EBOOT.PBP
-            extracted/Petroleum_Field_Simulator_PSP/PARAM.SFO
+          path: extracted/Petroleum_Field_Simulator_PSP/EBOOT.PBP
           if-no-files-found: error
