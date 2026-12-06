@@ -24,11 +24,14 @@ jobs:
             -v "$PWD/extracted/Petroleum_Field_Simulator_PSP:/src" \
             -w /src \
             pspdev/pspdev:latest \
-            sh -lc '
-              set -e
-              export PSPDEV=/opt/pspdev
-              export PSPSDK=$PSPDEV/psp/sdk
-              export PATH=$PSPDEV/bin:$PSPSDK/bin:$PATH
+            sh -c '
+              set -eux
+              command -v psp-config
+              export PSPDEV="$(psp-config --pspdev-path)"
+              export PSPSDK="$(psp-config --pspsdk-path)"
+              export PATH="$PSPDEV/bin:$PATH"
+              echo "PSPDEV=$PSPDEV"
+              echo "PSPSDK=$PSPSDK"
               test -f "$PSPSDK/lib/build.mak"
               make clean || true
               make
