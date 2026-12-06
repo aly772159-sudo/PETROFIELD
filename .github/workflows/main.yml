@@ -1,0 +1,35 @@
+name: Build PSP Homebrew
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          unzip -q Petroleum_Field_Simulator_PSP_Source.zip -d extracted
+
+      - name: Build PSP
+        run: |
+          docker run --rm \
+            -v "$PWD/extracted/Petroleum_Field_Simulator_PSP:/src" \
+            -w /src \
+            pspdev/pspdev:latest \
+            sh -lc 'make clean || true; make'
+
+      - name: Upload EBOOT
+        uses: actions/upload-artifact@v4
+        with:
+          name: PETROFIELD-PSP
+          path: |
+            extracted/Petroleum_Field_Simulator_PSP/EBOOT.PBP
+            extracted/Petroleum_Field_Simulator_PSP/PARAM.SFO
+          if-no-files-found: error
