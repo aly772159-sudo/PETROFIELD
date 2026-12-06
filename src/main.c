@@ -26,7 +26,6 @@ typedef struct { float x,y,z; unsigned int color; } Vertex;
 #define VTYPE (GU_VERTEX_32BITF | GU_COLOR_8888 | GU_TRANSFORM_3D)
 
 static void drawBox(float x,float y,float z,float sx,float sy,float sz,unsigned int color) {
-    ScePspIMatrix m;
     sceGumPushMatrix();
     sceGumTranslate(&((ScePspFVector3){x,y,z}));
     sceGumScale(&((ScePspFVector3){sx,sy,sz}));
