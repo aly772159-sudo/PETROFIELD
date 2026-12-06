@@ -1,47 +1,23 @@
 name: Build PSP Homebrew
-
 on:
-  workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    container:
+      image: pspdev/pspdev:latest
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract ZIP
-        run: |
-          unzip -q Petroleum_Field_Simulator_PSP_Source.zip -d extracted
-          ls -la extracted
+      - name: Build PSP EBOOT.PBP
+        run: make
 
-      - name: Build PSP
-        run: |
-          SRC_DIR=$(dirname "$(find extracted -name "Makefile" | head -n 1)")
-          echo "Found Makefile in: $SRC_DIR"
-          echo "SRC_DIR=$SRC_DIR" >> $GITHUB_ENV
-
-          docker run --rm \
-            -v "$PWD/$SRC_DIR:/src" \
-            -w /src \
-            pspdev/pspdev:latest \
-            sh -c '
-              set -eux
-              export PSPDEV=/usr/local/pspdev
-              export PSPSDK=$PSPDEV/psp/sdk
-              export PATH="$PSPDEV/bin:$PSPSDK/bin:$PATH"
-              command -v psp-config
-              test -f "$PSPSDK/lib/build.mak"
-              make clean || true
-              make
-            '
-
-      - name: Upload EBOOT
+      - name: Upload EBOOT.PBP
         uses: actions/upload-artifact@v4
         with:
           name: PETROFIELD-PSP
-          path: ${{ env.SRC_DIR }}/EBOOT.PBP
-          if-no-files-found: error
+          path: EBOOT.PBP
