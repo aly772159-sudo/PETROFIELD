@@ -230,7 +230,7 @@ class _SearchPageState extends State<SearchPage> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _loading ? null : _search,
+                onPressed: _isLoading ? null : _search,
                 icon: const Icon(Icons.manage_search),
                 label: const Text('بحث دقيق'),
               ),
