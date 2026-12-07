@@ -18,11 +18,33 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Flutter
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.0'
+          flutter-version: '3.24.5'
           channel: 'stable'
+
+      - name: Generate complete Android files
+        run: |
+          cp lib/main.dart /tmp/main_backup.dart
+          cp pubspec.yaml /tmp/pubspec_backup.yaml
+          flutter create . --platforms=android --project-name yt_ar_apk
+          cp /tmp/main_backup.dart lib/main.dart
+          cp /tmp/pubspec_backup.yaml pubspec.yaml
+
+      - name: Ensure INTERNET permission and Arabic app label
+        run: |
+          python3 -c '
+          p = "android/app/src/main/AndroidManifest.xml"
+          with open(p, "r", encoding="utf-8") as f:
+              txt = f.read()
+          perm = "<uses-permission android:name=\"android.permission.INTERNET\"/>"
+          if perm not in txt:
+              txt = txt.replace("<application", perm + "\n    <application", 1)
+          txt = txt.replace("android:label=\"yt_ar_apk\"", "android:label=\"باحث الشروحات\"")
+          with open(p, "w", encoding="utf-8") as f:
+              f.write(txt)
+          '
 
       - name: Install dependencies
         run: flutter pub get
