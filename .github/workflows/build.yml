@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "yt-arabic-apk" ]
   workflow_dispatch:
 
 jobs:
